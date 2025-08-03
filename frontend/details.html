@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice Details</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <a href="index.html">← Back to Dashboard</a>
+    <h1>📑 Invoice Details</h1>
+    <div id="details"></div>
+  </div>
+
+  <script>
+    const queryParams = new URLSearchParams(window.location.search);
+    const docName = queryParams.get("doc");
+
+    async function loadDetails() {
+      const res = await fetch("http://localhost:5000/invoices");
+      const invoices = await res.json();
+      const invoice = invoices.find(inv => inv.DocumentName === docName);
+      if (!invoice) {
+        document.getElementById("details").innerHTML = "Invoice not found.";
+        return;
+      }
+
+      const container = document.getElementById("details");
+      container.innerHTML = `
+        <p><strong>Invoice #:</strong> ${invoice.InvoiceNumber}</p>
+        <p><strong>Date:</strong> ${invoice.InvoiceDate}</p>
+        <p><strong>Due Date:</strong> ${invoice.DueDate}</p>
+        <p><strong>Billed To:</strong> ${invoice.BilledTo}</p>
+        <p><strong>Email:</strong> ${invoice.Email}</p>
+        <p><strong>Phone:</strong> ${invoice.Phone}</p>
+        <p><strong>GST:</strong> ${invoice.GST}</p>
+        <p><strong>Address:</strong> ${invoice.Address}</p>
+        <p><strong>Total Amount:</strong> ₹${invoice.TotalAmount}</p>
+      `;
+
+      if (invoice.Items && invoice.Items.length) {
+        const itemTable = document.createElement("table");
+        itemTable.innerHTML = `
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Qty</th>
+              <th>Unit Price</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${invoice.Items.map(item => `
+              <tr>
+                <td>${item.Description}</td>
+                <td>${item.Qty}</td>
+                <td>${item["Unit Price"]}</td>
+                <td>${item.Total}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        `;
+        container.appendChild(itemTable);
+      }
+    }
+
+    loadDetails();
+  </script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>📄 Invoice Dashboard</h1>
+
+    <div class="upload-section">
+      <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png" />
+      <button onclick="uploadFile()">Upload Invoice</button>
+    </div>
+
+    <h2>Extracted Invoices</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Date</th>
+          <th>Due Date</th>
+          <th>Billed To</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody id="invoiceTableBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function uploadFile() {
+      const fileInput = document.getElementById("fileInput");
+      const file = fileInput.files[0];
+      if (!file) return alert("Please select a file");
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("http://localhost:5000/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const result = await res.json();
+        alert(result.message || "Uploaded!");
+        fetchInvoices();
+      } catch (err) {
+        alert("Upload failed.");
+        console.error(err);
+      }
+    }
+
+    async function fetchInvoices() {
+      const res = await fetch("http://localhost:5000/invoices");
+      const data = await res.json();
+      const body = document.getElementById("invoiceTableBody");
+      body.innerHTML = "";
+
+      data.forEach((inv, i) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><a href="details.html?doc=${encodeURIComponent(inv.DocumentName)}">${inv.InvoiceNumber || '-'}</a></td>
+          <td>${inv.InvoiceDate || '-'}</td>
+          <td>${inv.DueDate || '-'}</td>
+          <td>${inv.BilledTo || '-'}</td>
+          <td>₹${inv.TotalAmount || '-'}</td>
+        `;
+        body.appendChild(row);
+      });
+    }
+
+    window.onload = fetchInvoices;
+  </script>
+</body>
+</html>
